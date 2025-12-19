@@ -6,63 +6,88 @@ TaskFlow API is a scalable, asynchronous file processing service designed to han
 
 ## Current Status
 
-**Version 0.1.0** - Project initialization  
-This repository contains the foundational structure for a progressively developed file processing service. All features will be implemented incrementally through clear development phases.
+**Version 0.2.0** - Processing Pipeline Core Implemented  
+Core pipeline architecture with modular processors is now functional. The system supports:
 
-## Development Phases
+- Generic processor interface with type safety
+- Configurable processing pipelines
+- Text transformations (uppercase, reverse, word count)
+- Edge case handling and error management
 
-### Phase 1: Foundation Setup
+## Development Progress
 
-- Initialize Node.js project with Express.js framework
-- Implement basic HTTP server with health check endpoint
-- Configure project structure and development tools
-- Set up logging and basic error handling
+### ✅ **Phase 1: Foundation Setup** - COMPLETED
 
-### Phase 2: Core File Operations
+- Node.js project with TypeScript
+- Express.js framework configured
+- Basic HTTP server with health check
+- Project structure and development tools
 
-- Implement file upload endpoint with validation
-- Create secure temporary file storage
-- Add basic file type verification
-- Implement file cleanup mechanisms
+### ✅ **Phase 2: Core File Operations** - IN PROGRESS
 
-### Phase 3: Processing Pipeline Framework
+- File upload endpoint with validation
+- Secure temporary file storage
+- Basic file type verification
+- File cleanup mechanisms
 
-- Design modular processor interface
-- Implement basic text transformation functions
-- Create pipeline composition system
-- Add configuration management for pipeline templates
+### 🔄 **Phase 3: Processing Pipeline Framework** - IN PROGRESS
 
-### Phase 4: Asynchronous Job Management
+- ✅ Modular processor interface with TypeScript generics
+- ✅ Basic text transformation functions
+- ✅ Pipeline composition system
+- 🔄 Configuration management for pipeline templates
+- 🔄 Processor factory for dynamic instantiation
 
-- Implement job queue system for background processing
-- Create job status tracking endpoints
-- Add Webhook/callback support for job completion
-- Implement result storage and retrieval
+### 📋 **Phase 4: Asynchronous Job Management** - PLANNED
 
-### Phase 5: Advanced Features
+- Job queue system for background processing
+- Job status tracking endpoints
+- Webhook/callback support for job completion
+- Result storage and retrieval
 
-- Add support for multiple file formats
-- Implement streaming processing for large files
-- Add authentication and rate limiting
-- Create monitoring and metrics collection
+### 📋 **Phase 5: Advanced Features** - PLANNED
+
+- Support for multiple file formats
+- Streaming processing for large files
+- Authentication and rate limiting
+- Monitoring and metrics collection
+
+## Recent Implementation Highlights
+
+### Pipeline Architecture
+
+```typescript
+// Create modular processors
+const uppercase = new UppercaseProcessor();
+const reverse = new ReverseProcessor();
+const wordCount = new WordCountProcessor();
+
+// Chain processors in a pipeline
+const pipeline = new Pipeline<string>(uppercase, reverse);
+const result = pipeline.run("hello"); // Returns "OLLEH"
+```
+
+### Key Features Implemented
+
+1. **Generic Processor Interface** - Type-safe transformations with flexible return types
+2. **Pipeline Composition** - Chain multiple processors with single execution
+3. **Edge Case Handling** - Empty strings and null inputs managed gracefully
+4. **Modular Design** - Each processor isolated for easy testing and extension
 
 ## Project Structure
 
 ```
 taskflow-api/
 ├── src/
-│   ├── config/           # Configuration management
-│   ├── controllers/      # Request handlers
-│   ├── middleware/       # Custom middleware
-│   ├── models/          # Data structures
-│   ├── processors/       # File processing modules
-│   ├── routes/          # API route definitions
-│   ├── services/        # Business logic
-│   ├── utils/           # Utility functions
-│   └── app.js           # Application entry point
-├── tests/               # Test suites
-├── docs/                # Documentation
-└── deployments/         # Deployment configurations
+│   ├── processors/           # Processing modules
+│   │   ├── Pipeline.ts      # Pipeline composition system
+│   │   ├── Processor.ts     # Generic processor interface
+│   │   ├── UppercaseProcessor.ts
+│   │   ├── ReverseProcessor.ts
+│   │   └── WordCountProcessor.ts
+│   └── index.ts            # Application entry point
+├── tests/                  # Test suites
+└── package.json           # Dependencies and scripts
 ```
 
 ## Getting Started
@@ -71,6 +96,7 @@ taskflow-api/
 
 - Node.js 18 or higher
 - npm or yarn package manager
+- TypeScript 5.0+
 
 ### Initial Setup
 
@@ -82,29 +108,49 @@ cd taskflow-api
 # Install dependencies
 npm install
 
+# Compile TypeScript
+npm run build
+
 # Start development server
 npm run dev
 ```
 
-## Configuration
-
-Environment variables will be introduced as needed throughout development. Initial configuration will be handled through a `.env` file in later phases.
-
 ## API Evolution
 
-The API will follow semantic versioning and maintain backward compatibility within major versions. Initial development will focus on the core `/process` endpoint with progressive enhancement.
+The API follows semantic versioning with backward compatibility within major versions. Current development focuses on the processing pipeline architecture, with file operations and async job management to follow.
 
 ## Development Principles
 
-1. **Progressive Enhancement**: Features are built incrementally with working software at each phase
-2. **API-First Design**: Clear interface definitions before implementation
-3. **Observability**: Built-in logging and monitoring from early stages
-4. **Stateless Processing**: Idempotent operations for reliability
-5. **Modular Architecture**: Plug-in processors and extensible pipeline design
+1. **Progressive Enhancement**: Features built incrementally with working software at each phase
+2. **Type Safety**: Full TypeScript support with generics for flexible processing
+3. **Modular Architecture**: Plug-in processors and extensible pipeline design
+4. **Observability**: Built-in logging and error handling from early stages
+5. **Stateless Processing**: Idempotent operations for reliability
+
+## Next Steps
+
+### Immediate Focus (Phase 3 Completion)
+
+- Processor factory for dynamic configuration
+- Pipeline templates and JSON configuration
+- Error handling middleware for processors
+- Comprehensive test coverage
+
+### Near-term Roadmap
+
+- File upload integration with pipeline system
+- Async job queue implementation
+- Webhook support for processing completion
+- Docker containerization
 
 ## Contributing
 
-As this project is in early development, contribution guidelines and code standards will be established upon completion of Phase 1. Initial development will follow conventional commits and maintain comprehensive test coverage.
+Contribution guidelines and code standards are established. Please follow:
+
+- Conventional commits format
+- Comprehensive test coverage for new features
+- TypeScript strict mode compliance
+- Modular, reusable component design
 
 ## License
 
@@ -112,4 +158,4 @@ Proprietary - All rights reserved
 
 ---
 
-_This project is under active development. Features and architecture may evolve based on implementation discoveries and requirements refinement._
+_This project is under active development. Features and architecture evolve based on implementation discoveries and requirements refinement._
