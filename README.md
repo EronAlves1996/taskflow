@@ -6,13 +6,14 @@ TaskFlow API is a scalable, asynchronous file processing service designed to han
 
 ## Current Status
 
-**Version 0.2.0** - Processing Pipeline Core Implemented  
-Core pipeline architecture with modular processors is now functional. The system supports:
+**Version 0.3.0** - Testing Framework & Block Binding Concepts  
+Test infrastructure with Vitest is now established, demonstrating ECMAScript 6 block binding concepts:
 
-- Generic processor interface with type safety
-- Configurable processing pipelines
-- Text transformations (uppercase, reverse, word count)
-- Edge case handling and error management
+- ✅ Vitest testing framework configured
+- ✅ Block binding and Temporal Dead Zone demonstrations
+- ✅ Generic processor interface with type safety
+- ✅ Configurable processing pipelines
+- ✅ Text transformations (uppercase, reverse, word count)
 
 ## Development Progress
 
@@ -21,24 +22,21 @@ Core pipeline architecture with modular processors is now functional. The system
 - Node.js project with TypeScript
 - Express.js framework configured
 - Basic HTTP server with health check
-- Project structure and development tools
 
-### ✅ **Phase 2: Core File Operations** - IN PROGRESS
+### ✅ **Phase 2: Core File Operations** - COMPLETED
 
 - File upload endpoint with validation
 - Secure temporary file storage
 - Basic file type verification
-- File cleanup mechanisms
 
-### 🔄 **Phase 3: Processing Pipeline Framework** - IN PROGRESS
+### ✅ **Phase 3: Processing Pipeline Framework** - COMPLETED
 
-- ✅ Modular processor interface with TypeScript generics
-- ✅ Basic text transformation functions
-- ✅ Pipeline composition system
-- 🔄 Configuration management for pipeline templates
-- 🔄 Processor factory for dynamic instantiation
+- Modular processor interface with TypeScript generics
+- Basic text transformation functions
+- Pipeline composition system
+- Testing framework with Vitest
 
-### 📋 **Phase 4: Asynchronous Job Management** - PLANNED
+### 🔄 **Phase 4: Asynchronous Job Management** - IN PROGRESS
 
 - Job queue system for background processing
 - Job status tracking endpoints
@@ -54,25 +52,35 @@ Core pipeline architecture with modular processors is now functional. The system
 
 ## Recent Implementation Highlights
 
+### Testing Infrastructure
+
+```bash
+# Run tests
+npm test
+
+# Watch mode for development
+npm run test:watch
+```
+
+### Block Binding Demonstrations
+
+The test suite includes examples of ECMAScript 6 concepts:
+
+- Temporal Dead Zone (TDZ) behavior with `const`/`let`
+- Block scoping in loops and conditionals
+- Comparison with `var` hoisting patterns
+
 ### Pipeline Architecture
 
 ```typescript
 // Create modular processors
 const uppercase = new UppercaseProcessor();
 const reverse = new ReverseProcessor();
-const wordCount = new WordCountProcessor();
 
 // Chain processors in a pipeline
 const pipeline = new Pipeline<string>(uppercase, reverse);
 const result = pipeline.run("hello"); // Returns "OLLEH"
 ```
-
-### Key Features Implemented
-
-1. **Generic Processor Interface** - Type-safe transformations with flexible return types
-2. **Pipeline Composition** - Chain multiple processors with single execution
-3. **Edge Case Handling** - Empty strings and null inputs managed gracefully
-4. **Modular Design** - Each processor isolated for easy testing and extension
 
 ## Project Structure
 
@@ -80,21 +88,24 @@ const result = pipeline.run("hello"); // Returns "OLLEH"
 taskflow-api/
 ├── src/
 │   ├── processors/           # Processing modules
+│   │   ├── __tests__/       # Test suites
+│   │   │   ├── block-binding-demo.test.ts
+│   │   │   └── [processor tests]
 │   │   ├── Pipeline.ts      # Pipeline composition system
 │   │   ├── Processor.ts     # Generic processor interface
 │   │   ├── UppercaseProcessor.ts
 │   │   ├── ReverseProcessor.ts
 │   │   └── WordCountProcessor.ts
 │   └── index.ts            # Application entry point
-├── tests/                  # Test suites
-└── package.json           # Dependencies and scripts
+├── package.json            # Dependencies and scripts
+└── README.md              # Project documentation
 ```
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 18 or higher
+- Node.js 20 or higher
 - npm or yarn package manager
 - TypeScript 5.0+
 
@@ -108,8 +119,8 @@ cd taskflow-api
 # Install dependencies
 npm install
 
-# Compile TypeScript
-npm run build
+# Run tests
+npm test
 
 # Start development server
 npm run dev
@@ -117,44 +128,40 @@ npm run dev
 
 ## API Evolution
 
-The API follows semantic versioning with backward compatibility within major versions. Current development focuses on the processing pipeline architecture, with file operations and async job management to follow.
+The API follows semantic versioning with backward compatibility within major versions. Current development focuses on asynchronous job management, with advanced features and optimizations planned.
 
 ## Development Principles
 
 1. **Progressive Enhancement**: Features built incrementally with working software at each phase
 2. **Type Safety**: Full TypeScript support with generics for flexible processing
-3. **Modular Architecture**: Plug-in processors and extensible pipeline design
-4. **Observability**: Built-in logging and error handling from early stages
-5. **Stateless Processing**: Idempotent operations for reliability
+3. **Test-Driven Development**: Comprehensive test coverage from early stages
+4. **Modular Architecture**: Plug-in processors and extensible pipeline design
+5. **Observability**: Built-in logging and error handling
 
 ## Next Steps
 
-### Immediate Focus (Phase 3 Completion)
+### Immediate Focus (Phase 4)
 
-- Processor factory for dynamic configuration
-- Pipeline templates and JSON configuration
-- Error handling middleware for processors
-- Comprehensive test coverage
+- Job queue implementation with Redis or in-memory store
+- Job status tracking endpoints
+- Webhook support for processing completion
+- Comprehensive processor test coverage
 
 ### Near-term Roadmap
 
 - File upload integration with pipeline system
-- Async job queue implementation
-- Webhook support for processing completion
 - Docker containerization
+- Performance benchmarking
+- CI/CD pipeline setup
 
 ## Contributing
 
-Contribution guidelines and code standards are established. Please follow:
+Contribution guidelines:
 
 - Conventional commits format
-- Comprehensive test coverage for new features
+- Test coverage for new features (minimum 80%)
 - TypeScript strict mode compliance
 - Modular, reusable component design
-
-## License
-
-Proprietary - All rights reserved
 
 ---
 
