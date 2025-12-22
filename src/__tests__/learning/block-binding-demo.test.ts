@@ -1,3 +1,5 @@
+import { describe, it, expect, test, vi } from "vitest";
+
 describe("Block Binding and Temporal Dead Zone", () => {
   it("demonstrates Temporal Dead Zone error", () => {
     expect(() => {

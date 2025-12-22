@@ -6,14 +6,14 @@ TaskFlow API is a scalable, asynchronous file processing service designed to han
 
 ## Current Status
 
-**Version 0.3.0** - Testing Framework & Block Binding Concepts  
-Test infrastructure with Vitest is now established, demonstrating ECMAScript 6 block binding concepts:
+**Version 0.3.0** - Testing Framework & Unicode Support  
+Test infrastructure with Vitest is established, and the processor system now includes Unicode-aware text processing:
 
 - ✅ Vitest testing framework configured
-- ✅ Block binding and Temporal Dead Zone demonstrations
 - ✅ Generic processor interface with type safety
 - ✅ Configurable processing pipelines
 - ✅ Text transformations (uppercase, reverse, word count)
+- ✅ Unicode character count processor
 
 ## Development Progress
 
@@ -34,7 +34,8 @@ Test infrastructure with Vitest is now established, demonstrating ECMAScript 6 b
 - Modular processor interface with TypeScript generics
 - Basic text transformation functions
 - Pipeline composition system
-- Testing framework with Vitest
+- Unicode-aware text processing
+- Comprehensive test coverage
 
 ### 🔄 **Phase 4: Asynchronous Job Management** - IN PROGRESS
 
@@ -62,14 +63,6 @@ npm test
 npm run test:watch
 ```
 
-### Block Binding Demonstrations
-
-The test suite includes examples of ECMAScript 6 concepts:
-
-- Temporal Dead Zone (TDZ) behavior with `const`/`let`
-- Block scoping in loops and conditionals
-- Comparison with `var` hoisting patterns
-
 ### Pipeline Architecture
 
 ```typescript
@@ -82,6 +75,17 @@ const pipeline = new Pipeline<string>(uppercase, reverse);
 const result = pipeline.run("hello"); // Returns "OLLEH"
 ```
 
+### Unicode Support
+
+The system now includes Unicode-aware text processing through `Array.from()` for proper code point iteration, handling emojis and characters outside the Basic Multilingual Plane:
+
+```typescript
+const counter = new UnicodeCharCountProcessor();
+counter.process("😀🌍👋"); // Returns 3 (not 6 as with string.length)
+```
+
+Future enhancements will explore ES6 Unicode APIs including `codePointAt()`, `normalize()`, and regular expression `u` flag for advanced text processing scenarios.
+
 ## Project Structure
 
 ```
@@ -89,13 +93,12 @@ taskflow-api/
 ├── src/
 │   ├── processors/           # Processing modules
 │   │   ├── __tests__/       # Test suites
-│   │   │   ├── block-binding-demo.test.ts
-│   │   │   └── [processor tests]
 │   │   ├── Pipeline.ts      # Pipeline composition system
 │   │   ├── Processor.ts     # Generic processor interface
 │   │   ├── UppercaseProcessor.ts
 │   │   ├── ReverseProcessor.ts
-│   │   └── WordCountProcessor.ts
+│   │   ├── WordCountProcessor.ts
+│   │   └── UnicodeCharCountProcessor.ts
 │   └── index.ts            # Application entry point
 ├── package.json            # Dependencies and scripts
 └── README.md              # Project documentation
@@ -126,17 +129,13 @@ npm test
 npm run dev
 ```
 
-## API Evolution
-
-The API follows semantic versioning with backward compatibility within major versions. Current development focuses on asynchronous job management, with advanced features and optimizations planned.
-
 ## Development Principles
 
 1. **Progressive Enhancement**: Features built incrementally with working software at each phase
 2. **Type Safety**: Full TypeScript support with generics for flexible processing
 3. **Test-Driven Development**: Comprehensive test coverage from early stages
 4. **Modular Architecture**: Plug-in processors and extensible pipeline design
-5. **Observability**: Built-in logging and error handling
+5. **Unicode Awareness**: Proper handling of modern text encoding standards
 
 ## Next Steps
 
@@ -145,11 +144,12 @@ The API follows semantic versioning with backward compatibility within major ver
 - Job queue implementation with Redis or in-memory store
 - Job status tracking endpoints
 - Webhook support for processing completion
-- Comprehensive processor test coverage
+- Expand Unicode processor test coverage with edge cases
 
 ### Near-term Roadmap
 
 - File upload integration with pipeline system
+- Advanced Unicode features (normalization, code point access)
 - Docker containerization
 - Performance benchmarking
 - CI/CD pipeline setup
@@ -161,6 +161,7 @@ Contribution guidelines:
 - Conventional commits format
 - Test coverage for new features (minimum 80%)
 - TypeScript strict mode compliance
+- Unicode-aware text handling for text processors
 - Modular, reusable component design
 
 ---
