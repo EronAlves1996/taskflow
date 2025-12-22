@@ -6,14 +6,16 @@ TaskFlow API is a scalable, asynchronous file processing service designed to han
 
 ## Current Status
 
-**Version 0.3.0** - Testing Framework & Unicode Support  
-Test infrastructure with Vitest is established, and the processor system now includes Unicode-aware text processing:
+**Version 0.4.0** - Regex Processing & ES6 Features  
+Extended processor system with ES6 regular expression capabilities and enhanced text processing:
 
 - ✅ Vitest testing framework configured
 - ✅ Generic processor interface with type safety
 - ✅ Configurable processing pipelines
 - ✅ Text transformations (uppercase, reverse, repeat, word count)
 - ✅ Unicode character count processor
+- ✅ **NEW: ES6 Regex processor with sticky flag support**
+- ✅ **NEW: Flag validation and regex duplication capabilities**
 
 ## Development Progress
 
@@ -35,6 +37,7 @@ Test infrastructure with Vitest is established, and the processor system now inc
 - Basic text transformation functions
 - Pipeline composition system
 - Unicode-aware text processing
+- ES6 regular expression processor with sticky flag
 - Comprehensive test coverage
 
 ### 🔄 **Phase 4: Asynchronous Job Management** - IN PROGRESS
@@ -68,24 +71,23 @@ npm run test:watch
 ```typescript
 // Create modular processors
 const uppercase = new UppercaseProcessor();
-const reverse = new ReverseProcessor();
-const repeat = new RepeatProcessor(2);
+const regex = new RegexProcessor(/\d+/g);
 
 // Chain processors in a pipeline
-const pipeline = new Pipeline<string>(uppercase, reverse, repeat);
-const result = pipeline.run("hello"); // Returns "OLLEH OLLEH"
+const pipeline = new Pipeline<string>(uppercase, regex);
+const result = pipeline.run("hello123"); // Extracts numbers
 ```
 
-### Unicode Support
+### ES6 Regular Expression Features
 
-The system now includes Unicode-aware text processing through `Array.from()` for proper code point iteration, handling emojis and characters outside the Basic Multilingual Plane:
+The system now includes ES6 regex capabilities with proper flag validation and sticky flag support:
 
 ```typescript
-const counter = new UnicodeCharCountProcessor();
-counter.process("😀🌍👋"); // Returns 3 (not 6 as with string.length)
+const regexProc = new RegexProcessor(/\d+/, "y");
+regexProc.process("123abc456"); // Returns ["123"] - sticky flag stops at first non-match
 ```
 
-**ES6 String Integration**: Recent additions leverage ES6 string methods like `repeat()`, which properly handle Unicode characters and demonstrate the project's commitment to modern JavaScript standards.
+**ES6 Integration**: The implementation demonstrates modern JavaScript regex features including the `y` (sticky) flag, flag validation, and the native `RegExp` constructor's error handling for invalid flags.
 
 ## Project Structure
 
@@ -100,7 +102,8 @@ taskflow-api/
 │   │   ├── ReverseProcessor.ts
 │   │   ├── RepeatProcessor.ts
 │   │   ├── WordCountProcessor.ts
-│   │   └── UnicodeCharCountProcessor.ts
+│   │   ├── UnicodeCharCountProcessor.ts
+│   │   └── RegexProcessor.ts  # NEW: ES6 regex processor
 │   └── index.ts            # Application entry point
 ├── package.json            # Dependencies and scripts
 └── README.md              # Project documentation
@@ -137,7 +140,7 @@ npm run dev
 2. **Type Safety**: Full TypeScript support with generics for flexible processing
 3. **Test-Driven Development**: Comprehensive test coverage from early stages
 4. **Modular Architecture**: Plug-in processors and extensible pipeline design
-5. **Modern JavaScript**: Leveraging ES6+ features for robust implementation
+5. **Modern JavaScript**: Leveraging ES6+ features including regex enhancements and Unicode support
 
 ## Next Steps
 
@@ -155,6 +158,12 @@ npm run dev
 - Performance benchmarking
 - CI/CD pipeline setup
 
+**Future Processor Enhancements**:
+
+- Zero-length match handling in RegexProcessor
+- `flags` property getter for regex introspection
+- Enhanced sticky flag demonstrations with varying `lastIndex`
+
 ## Contributing
 
 Contribution guidelines:
@@ -164,6 +173,7 @@ Contribution guidelines:
 - TypeScript strict mode compliance
 - Unicode-aware text handling for text processors
 - Modular, reusable component design
+- Leverage ES6+ language features where appropriate
 
 ---
 

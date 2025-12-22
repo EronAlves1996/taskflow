@@ -1,0 +1,25 @@
+import { Processor } from "./Processor";
+
+export class RegexProcessor implements Processor<string[]> {
+  private rg: RegExp;
+  constructor(regex: string | RegExp, flags?: string) {
+    this.rg = new RegExp(regex, flags);
+  }
+
+  process(text: string) {
+    this.rg.lastIndex = 0;
+
+    if (!text) {
+      return [];
+    }
+
+    const results = [];
+
+    let execed: RegExpExecArray | null;
+    while ((execed = this.rg.exec(text)) != null) {
+      results.push(execed[0]);
+    }
+
+    return results;
+  }
+}
