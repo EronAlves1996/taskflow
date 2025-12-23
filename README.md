@@ -6,8 +6,8 @@ TaskFlow API is a scalable, asynchronous file processing service designed to han
 
 ## Current Status
 
-**Version 0.5.1** - Abstract Base Classes & Runtime Safety  
-Enhanced pipeline system with ES6 function features and structured logging:
+**Version 0.5.1** - HTTP API Layer & Scoped Validation  
+Implemented the HTTP API layer using Fastify and enhanced validation logic with ES6 block-level scoping:
 
 - ✅ Vitest testing framework configured
 - ✅ **Abstract processor base class** with inheritance
@@ -19,7 +19,11 @@ Enhanced pipeline system with ES6 function features and structured logging:
 - ✅ Pipeline configuration with ES6 default parameters
 - ✅ Rest parameters for flexible processor composition
 - ✅ Structured logging with Winston integration
-- ✅ Error handling with configurable callbacks
+- ✅ **Fastify** HTTP server framework configuration
+- ✅ **File upload endpoint** with multipart support (`/api/v1/file`)
+- ✅ **ES6 Block-Level Functions** for strictly scoped validation strategies
+- ✅ **Structured Error Handling** with custom HTTP exceptions
+- ✅ Environment-based configuration (Port, Log Level)
 
 ## Development Progress
 
@@ -36,16 +40,19 @@ Enhanced pipeline system with ES6 function features and structured logging:
 - ES6 regular expression processor with sticky flag
 - Comprehensive test coverage
 
-### 🔄 **Phase 2: HTTP API & File Operations** - IN PROGRESS
+### ✅ **Phase 2: HTTP API & File Operations** - COMPLETED
 
-- Express.js framework configuration
-- Basic HTTP server with health check
-- File upload endpoint with validation
-- Secure temporary file storage
-- Basic file type verification
+- **Fastify** framework configuration (switched from Express for performance)
+- HTTP server with health check and lifecycle management
+- File upload endpoint (`POST /api/v1/file`) with validation
+- **ES6 Block-Level Functions** for encapsulating file type validators
+- Custom exception hierarchy (`BaseHttpException`, `BadRequestException`)
+- Route versioning structure (`/api/v1/`)
+- Multipart file stream processing
 
-### 📋 **Phase 3: Asynchronous Job Management** - PLANNED
+### 📋 **Phase 3: Asynchronous Job Management** - IN PROGRESS
 
+- **Immediate**: Integrate file upload content with the `Pipeline` processors
 - Job queue system for background processing
 - Job status tracking endpoints
 - Webhook/callback support for job completion
@@ -60,74 +67,60 @@ Enhanced pipeline system with ES6 function features and structured logging:
 
 ## Recent Implementation Highlights
 
-### ES6 Function Features in Pipeline
+### ES6 Block-Level Functions in Validation
 
-The pipeline system leverages ES6 function capabilities for cleaner, more flexible configuration:
+The file validation system leverages ES6 block-level scoping to ensure that validation logic exists only within the specific conditional context where it is relevant. This prevents namespace pollution and ensures logic isolation.
 
 ```typescript
-// ES6 Rest Parameters for flexible processor chains
-const pipeline = new Pipeline<string>(
-  { enableLogging: true, stopOnError: false },
-  new UppercaseProcessor(),
-  new ReverseProcessor(),
-  new WordCountProcessor()
-);
+// src/file/validators/FieldValidationStrategy.ts
 
-// ES6 Default Parameters for configuration
-const pipeline = new Pipeline<string>(
-  { enableLogging: true }, // stopOnError defaults to false
-  new UppercaseProcessor()
-);
+export async function validateUploadedFile(
+  { filename }: MetadataOptions,
+  buffer: MultipartFile["file"]
+) {
+  if (filename.includes(".txt")) {
+    // This function is strictly scoped to this block.
+    // It cannot be accessed in the .json block below.
+    function checkBufferTextPlain(_: MultipartFile["file"]) {
+      return true;
+    }
+    return checkBufferTextPlain(buffer);
+  }
 
-// Arrow functions for error callbacks
-const pipeline = new Pipeline<string>(
-  {
-    enableLogging: true,
-    onError: (error) => console.error(`Processing failed: ${error}`),
-  },
-  processors
-);
+  if (filename.includes(".json")) {
+    // A distinct implementation scoped only to this block.
+    async function checkBufferJson(buffer: MultipartFile["file"]) {
+      const text = await buffer.text();
+      try {
+        JSON.parse(text);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return await checkBufferJson(buffer);
+  }
+
+  throw new BadRequestException("Unsupported file type");
+}
 ```
 
 ### Abstract Base Classes & Runtime Safety
 
-We utilize ES6 classes and the `new.target` metaproperty to enforce architectural rules at runtime. The `Processor` class is now an abstract base class that cannot be instantiated directly, ensuring all processors are concrete implementations.
+We utilize ES6 classes and the `new.target` metaproperty to enforce architectural rules at runtime. The `Processor` class is an abstract base class that cannot be instantiated directly.
 
 ```typescript
 // src/processors/Processor.ts
 export abstract class Processor<T = string> {
   constructor() {
-    // Enforce abstract class pattern at runtime
     if (new.target === Processor) {
       throw new Error(
         "Invalid instantiation: cannot instantiate abstract class Processor directly"
       );
     }
   }
-
   abstract process(text: string): T;
 }
-
-// Concrete implementations extend the base class
-export class UppercaseProcessor extends Processor<string> {
-  process(text: string) {
-    return text.toUpperCase();
-  }
-}
-```
-
-### Observability & Configuration
-
-```typescript
-import config from "./config"; // Environment-based configuration
-import { getLogger } from "./o11y/logger";
-
-// Structured logging with Winston
-const logger = getLogger("PipelineService");
-logger.info("Pipeline execution started", { processors: 3 });
-
-// Environment configuration support
-// .env file: LOG_LEVEL=debug
 ```
 
 ## Project Structure
@@ -136,22 +129,25 @@ logger.info("Pipeline execution started", { processors: 3 });
 taskflow-api/
 ├── src/
 │   ├── config.ts              # Environment configuration
+│   ├── file/                  # File handling logic
+│   │   ├── routes.ts         # File upload endpoints
+│   │   └── validators/       # Validation strategies
+│   │       └── FieldValidationStrategy.ts
+│   ├── http/                 # HTTP layer utilities
+│   │   ├── ErrorHandler.ts   # Global error handler
+│   │   └── exception/        # Custom HTTP exceptions
 │   ├── o11y/                  # Observability utilities
-│   │   └── logger.ts          # Winston logger setup
+│   │   └── logger.ts
 │   ├── processors/            # Processing modules
-│   │   ├── __tests__/        # Test suites
-│   │   ├── Pipeline.ts       # Enhanced pipeline with ES6 features
-│   │   ├── Processor.ts      # Abstract base class for processors
-│   │   ├── UppercaseProcessor.ts
-│   │   ├── ReverseProcessor.ts
-│   │   ├── RepeatProcessor.ts
-│   │   ├── WordCountProcessor.ts
-│   │   ├── UnicodeCharCountProcessor.ts
-│   │   └── RegexProcessor.ts # ES6 regex processor
-│   └── index.ts              # Application entry point
+│   │   ├── __tests__/
+│   │   ├── Pipeline.ts
+│   │   ├── Processor.ts
+│   │   └── ...
+│   ├── routes.ts              # Top-level API routing
+│   └── index.ts              # Application entry point (Fastify)
 ├── .env.example              # Environment variables template
-├── package.json              # Dependencies and scripts
-└── README.md                # Project documentation
+├── package.json
+└── README.md
 ```
 
 ## Getting Started
@@ -172,7 +168,7 @@ cd taskflow-api
 # Install dependencies
 npm install
 
-# Configure environment (optional)
+# Configure environment
 cp .env.example .env
 
 # Run tests
@@ -184,40 +180,39 @@ npm run dev
 
 ## Development Principles
 
-1.  **Progressive Enhancement**: Features built incrementally with working software at each phase
-2.  **Type Safety**: TypeScript with generics and abstract classes for flexible processing
-3.  **Runtime Safety**: Using ES6 metaproperties (e.g., `new.target`) to enforce architectural rules beyond type checking
-4.  **Test-Driven Development**: Comprehensive test coverage from early stages
-5.  **Modular Architecture**: Plug-in processors and extensible pipeline design using inheritance
-6.  **Modern JavaScript**: Leveraging ES6+ features including rest parameters, default parameters, arrow functions, and metaproperties
+1.  **Progressive Enhancement**: Features built incrementally with working software at each phase.
+2.  **Type Safety**: TypeScript with generics and abstract classes for flexible processing.
+3.  **Runtime Safety**: Using ES6 metaproperties and block-level scoping to enforce architectural rules.
+4.  **Test-Driven Development**: Comprehensive test coverage from early stages.
+5.  **Modular Architecture**: Plug-in processors and extensible pipeline design.
+6.  **Modern JavaScript**: Leveraging ES6+ features including block-level functions, rest parameters, and metaproperties.
 
-## Next Steps
+## Next Steps & Roadmap
 
-### Immediate Focus (Phase 2 - HTTP API & File Operations)
+### Immediate Focus (Phase 3 - Integration)
 
-- Express.js framework setup
-- HTTP server with health check endpoint
-- File upload endpoint with validation
-- Temporary file storage system
-- File type verification
+- **Pipeline Integration**: Pass validated file content from the HTTP handler to the existing `Pipeline` processors.
+- **Job Queue**: Implement a queue (e.g., BullMQ) to handle processing asynchronously.
+- **Status Tracking**: Create endpoints (`GET /api/v1/jobs/:id`) to check processing status.
 
-### Technical Debt & Improvements
+### Refinements & Technical Debt
 
-**TypeScript Strict Mode**: Audit the codebase to enable strict mode compliance. This involves removing implicit `any` types and ensuring compile-time checks align with our runtime checks (like `new.target`).
+**Robust File Validation**:
 
-**Architecture Considerations**:
+- Replace simple extension checks (`.includes`) with `path.extname` for accuracy.
+- Implement Magic Number validation to verify file types by binary header, not just extension.
+- Add binary detection for `.txt` files to prevent disguised binary uploads.
 
-- Runtime validation for processor type mismatches
-- Type-safe pipeline builder pattern
-- Monadic error handling approaches
+**TypeScript Strict Mode**:
+
+- Audit the codebase to enable strict mode compliance.
 
 ### Near-term Roadmap
 
-- File upload integration with pipeline system
-- Advanced Unicode features (normalization, code point access)
 - Docker containerization
-- Performance benchmarking
+- API Documentation (Swagger/OpenAPI)
 - CI/CD pipeline setup
+- Performance benchmarking of the Fastify server
 
 ## Contributing
 
@@ -229,10 +224,7 @@ Contribution guidelines:
 - Unicode-aware text handling for text processors
 - Modular, reusable component design
 - Leverage ES6+ language features where appropriate
-- Use arrow functions for callbacks and event handlers
-- Prefer default parameters for optional configuration
-- Utilize rest parameters for flexible API design
-- Extend base classes (e.g., `Processor`) rather than re-implementing interfaces where applicable
+- Use block-level functions for logic that should be strictly scoped to conditional blocks
 
 ---
 

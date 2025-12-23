@@ -1,16 +1,19 @@
-import { Pipeline } from "./processors/Pipeline";
-import { ReverseProcessor } from "./processors/ReverseProcessor";
-import { UppercaseProcessor } from "./processors/UppercaseProcessor";
-import { WordCountProcessor } from "./processors/WordCountProcessor";
+import Fastify from "fastify";
+import config from "./config";
+import fastifyMultipart from "@fastify/multipart";
+import { declareApiRoutes } from "./routes";
+import { errorHandler } from "./http/ErrorHandler";
 
-const textInput = "Senegal";
-const p1 = new UppercaseProcessor();
-const p2 = new ReverseProcessor();
-const p3 = new WordCountProcessor();
+const server = Fastify({ logger: true });
+server.register(fastifyMultipart);
+server.setErrorHandler(errorHandler);
+declareApiRoutes(server);
 
-const p = new Pipeline({ enableLogging: true }, p1, p2);
-console.log(p.run(textInput));
-
-const pip2 = new Pipeline({}, p3);
-const textInput2 = "jose alves";
-console.log(pip2.run(textInput2));
+(async () => {
+  try {
+    await server.listen({ port: config.serverPort });
+  } catch (err) {
+    server.log.error(err);
+    process.exit(1);
+  }
+})();
