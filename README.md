@@ -6,26 +6,28 @@ TaskFlow API is a scalable, asynchronous file processing service designed to han
 
 ## Current Status
 
-**Version 0.5.0** - Pipeline Configuration & Observability  
+**Version 0.5.1** - Abstract Base Classes & Runtime Safety  
 Enhanced pipeline system with ES6 function features and structured logging:
 
 - ✅ Vitest testing framework configured
-- ✅ Generic processor interface
+- ✅ **Abstract processor base class** with inheritance
+- ✅ **Runtime instantiation safety** using `new.target`
 - ✅ Configurable processing pipelines with ES6 features
 - ✅ Text transformations (uppercase, reverse, repeat, word count)
 - ✅ Unicode character count processor
 - ✅ ES6 Regex processor with sticky flag support
-- ✅ **NEW: Pipeline configuration with ES6 default parameters**
-- ✅ **NEW: Rest parameters for flexible processor composition**
-- ✅ **NEW: Structured logging with Winston integration**
-- ✅ **NEW: Error handling with configurable callbacks**
+- ✅ Pipeline configuration with ES6 default parameters
+- ✅ Rest parameters for flexible processor composition
+- ✅ Structured logging with Winston integration
+- ✅ Error handling with configurable callbacks
 
 ## Development Progress
 
 ### ✅ **Phase 1: Core Processing Framework** - COMPLETED
 
 - Node.js project with TypeScript
-- Modular processor interface
+- **Abstract base class architecture** for processors
+- Runtime enforcement of abstract patterns using ES6 metaproperties
 - Pipeline composition system with ES6 rest parameters
 - Configuration system with default parameter values
 - Structured logging and observability
@@ -87,6 +89,33 @@ const pipeline = new Pipeline<string>(
 );
 ```
 
+### Abstract Base Classes & Runtime Safety
+
+We utilize ES6 classes and the `new.target` metaproperty to enforce architectural rules at runtime. The `Processor` class is now an abstract base class that cannot be instantiated directly, ensuring all processors are concrete implementations.
+
+```typescript
+// src/processors/Processor.ts
+export abstract class Processor<T = string> {
+  constructor() {
+    // Enforce abstract class pattern at runtime
+    if (new.target === Processor) {
+      throw new Error(
+        "Invalid instantiation: cannot instantiate abstract class Processor directly"
+      );
+    }
+  }
+
+  abstract process(text: string): T;
+}
+
+// Concrete implementations extend the base class
+export class UppercaseProcessor extends Processor<string> {
+  process(text: string) {
+    return text.toUpperCase();
+  }
+}
+```
+
 ### Observability & Configuration
 
 ```typescript
@@ -101,24 +130,6 @@ logger.info("Pipeline execution started", { processors: 3 });
 // .env file: LOG_LEVEL=debug
 ```
 
-### Pipeline Architecture
-
-```typescript
-// Create modular processors
-const uppercase = new UppercaseProcessor();
-const regex = new RegexProcessor(/\d+/g);
-
-// Chain processors with ES6 rest parameters
-const pipeline = new Pipeline<string>(
-  { enableLogging: true, stopOnError: true },
-  uppercase,
-  regex,
-  new WordCountProcessor()
-);
-
-const result = pipeline.run("hello123 world"); // Processes through entire chain
-```
-
 ## Project Structure
 
 ```
@@ -130,7 +141,7 @@ taskflow-api/
 │   ├── processors/            # Processing modules
 │   │   ├── __tests__/        # Test suites
 │   │   ├── Pipeline.ts       # Enhanced pipeline with ES6 features
-│   │   ├── Processor.ts      # Generic processor interface
+│   │   ├── Processor.ts      # Abstract base class for processors
 │   │   ├── UppercaseProcessor.ts
 │   │   ├── ReverseProcessor.ts
 │   │   ├── RepeatProcessor.ts
@@ -173,11 +184,12 @@ npm run dev
 
 ## Development Principles
 
-1. **Progressive Enhancement**: Features built incrementally with working software at each phase
-2. **Type Safety**: TypeScript with generics for flexible processing
-3. **Test-Driven Development**: Comprehensive test coverage from early stages
-4. **Modular Architecture**: Plug-in processors and extensible pipeline design
-5. **Modern JavaScript**: Leveraging ES6+ features including rest parameters, default parameters, and arrow functions
+1.  **Progressive Enhancement**: Features built incrementally with working software at each phase
+2.  **Type Safety**: TypeScript with generics and abstract classes for flexible processing
+3.  **Runtime Safety**: Using ES6 metaproperties (e.g., `new.target`) to enforce architectural rules beyond type checking
+4.  **Test-Driven Development**: Comprehensive test coverage from early stages
+5.  **Modular Architecture**: Plug-in processors and extensible pipeline design using inheritance
+6.  **Modern JavaScript**: Leveraging ES6+ features including rest parameters, default parameters, arrow functions, and metaproperties
 
 ## Next Steps
 
@@ -191,7 +203,7 @@ npm run dev
 
 ### Technical Debt & Improvements
 
-**Pipeline Type Safety**: Enhance type system to validate processor chain compatibility at compile time.
+**TypeScript Strict Mode**: Audit the codebase to enable strict mode compliance. This involves removing implicit `any` types and ensuring compile-time checks align with our runtime checks (like `new.target`).
 
 **Architecture Considerations**:
 
@@ -220,6 +232,7 @@ Contribution guidelines:
 - Use arrow functions for callbacks and event handlers
 - Prefer default parameters for optional configuration
 - Utilize rest parameters for flexible API design
+- Extend base classes (e.g., `Processor`) rather than re-implementing interfaces where applicable
 
 ---
 

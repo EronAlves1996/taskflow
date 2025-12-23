@@ -1,8 +1,10 @@
 import { Processor } from "./Processor";
 
-export class RegexProcessor implements Processor<string[]> {
-  private rg: RegExp;
+export class RegexProcessor extends Processor<string[]> {
+  private rg!: RegExp;
+
   constructor(regex: string | RegExp, flags?: string) {
+    super();
     this.rg = new RegExp(regex, flags);
   }
 

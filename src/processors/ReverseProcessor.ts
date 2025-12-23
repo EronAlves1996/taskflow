@@ -1,6 +1,6 @@
 import { Processor } from "./Processor";
 
-export class ReverseProcessor implements Processor {
+export class ReverseProcessor extends Processor {
   process(text: string) {
     if (!text) {
       return text;
