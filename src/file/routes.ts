@@ -3,8 +3,8 @@ import fastify, {
   FastifyReply,
   FastifyRequest,
 } from "fastify";
-import { validateUploadedFile } from "./validators/FieldValidationStrategy";
-import { BadRequestException } from "../http/exception/BadRequestException";
+import { validateUploadedFile } from "./validators/FieldValidationStrategy.js";
+import { BadRequestException } from "../http/exception/BadRequestException.js";
 
 const HEADER_CONTENT_TYPE = "content-type";
 const MISSING_CONTENT_TYPE_MESSAGE = "Missing content-type definition";

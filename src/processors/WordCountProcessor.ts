@@ -1,5 +1,5 @@
-import { Processor } from "./Processor";
-import { ProcessorDefinition } from "./ProcessorRegistry";
+import { Processor } from "./Processor.js";
+import { ProcessorDefinition } from "./ProcessorRegistry.js";
 
 @ProcessorDefinition("word-count")
 export class WordCountProcessor extends Processor<number> {

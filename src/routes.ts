@@ -1,5 +1,5 @@
 import { FastifyInstance } from "fastify";
-import * as file from "./file/routes";
+import * as file from "./file/routes.js";
 
 const API_PREFIX_ROUTE = "/api";
 const API_V1_PREFIX_ROUTE = "/v1";

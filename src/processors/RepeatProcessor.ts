@@ -1,5 +1,5 @@
-import { Processor } from "./Processor";
-import { ProcessorDefinition } from "./ProcessorRegistry";
+import { Processor } from "./Processor.js";
+import { ProcessorDefinition } from "./ProcessorRegistry.js";
 
 @ProcessorDefinition("repeat")
 export class RepeatProcessor extends Processor<string> {

@@ -1,5 +1,5 @@
 import { MultipartFile } from "@fastify/multipart";
-import { BadRequestException } from "../../http/exception/BadRequestException";
+import { BadRequestException } from "../../http/exception/BadRequestException.js";
 import { text } from "node:stream/consumers";
 import path from "node:path";
 

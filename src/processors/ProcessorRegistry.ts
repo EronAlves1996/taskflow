@@ -1,6 +1,8 @@
-import { Processor } from "./Processor";
+import { getLogger } from "../o11y/logger.js";
+import { Processor } from "./Processor.js";
 
 const METADATA_KEY = "processor:definition";
+const logger = getLogger("ProcessorRegistry");
 
 export function ProcessorDefinition(name: string): ClassDecorator {
   return function (constructor) {
@@ -11,7 +13,11 @@ export function ProcessorDefinition(name: string): ClassDecorator {
 export class ProcessorRegistry {
   private static registry: Map<string, Processor<unknown>>;
 
-  static register(processor: Processor<unknown>) {
+  static register(processor: unknown) {
+    if (!(processor instanceof Processor)) {
+      return;
+    }
+
     const metadata = Reflect.getMetadata(METADATA_KEY, processor);
     if (!metadata) {
       return;
@@ -21,6 +27,7 @@ export class ProcessorRegistry {
       return;
     }
 
+    logger.info(`registering processor: ${metadata}`);
     this.registry.set(metadata, processor);
   }
 

@@ -1,10 +1,10 @@
 import winston from "winston";
-import config from "../config";
+import { logLevel } from "../config.js";
 
 const logger = winston.createLogger({
-  level: config.logLevel,
+  level: logLevel,
   format: winston.format.json(),
-  transports: [new winston.transports.Console({ level: config.logLevel })],
+  transports: [new winston.transports.Console({ level: logLevel })],
 });
 
 export const getLogger = (meta: string) =>

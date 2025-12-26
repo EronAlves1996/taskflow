@@ -1,5 +1,5 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { BaseHttpException } from "./exception/BaseHttpException";
+import { BaseHttpException } from "./exception/BaseHttpException.js";
 
 export async function errorHandler(
   error: Error,
