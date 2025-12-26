@@ -1,5 +1,5 @@
-import { Processor } from "./Processor.js";
-import { ProcessorDefinition } from "./ProcessorRegistry.js";
+import { Processor } from "./Processor.ts";
+import { ProcessorDefinition } from "./processor-registry.ts";
 
 @ProcessorDefinition("regex")
 export class RegexProcessor extends Processor<string[]> {

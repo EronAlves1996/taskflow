@@ -1,4 +1,4 @@
-import { BaseHttpException } from "./BaseHttpException.js";
+import { BaseHttpException } from "./BaseHttpException.ts";
 
 export class BadRequestException extends BaseHttpException {
   constructor(message: string) {

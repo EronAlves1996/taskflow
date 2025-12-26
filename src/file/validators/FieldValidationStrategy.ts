@@ -1,5 +1,5 @@
-import { MultipartFile } from "@fastify/multipart";
-import { BadRequestException } from "../../http/exception/BadRequestException.js";
+import multipart from "@fastify/multipart";
+import { BadRequestException } from "../../http/exception/BadRequestException.ts";
 import { text } from "node:stream/consumers";
 import path from "node:path";
 
@@ -14,19 +14,19 @@ const UNSUPPORTED_FILE_TYPE = "Unsupported file type";
 
 export async function validateUploadedFile(
   { filename }: MetadataOptions,
-  buffer: MultipartFile["file"]
+  buffer: multipart.MultipartFile["file"]
 ) {
   const ext = path.extname(filename);
 
   if (ext === SUFIX_TXT) {
-    function checkBufferTextPlain(_: MultipartFile["file"]) {
+    function checkBufferTextPlain(_: multipart.MultipartFile["file"]) {
       return true;
     }
     return checkBufferTextPlain(buffer);
   }
 
   if (ext === SUFIX_JSON) {
-    async function checkBufferJson(buffer: MultipartFile["file"]) {
+    async function checkBufferJson(buffer: multipart.MultipartFile["file"]) {
       const readed = await text(buffer);
       try {
         JSON.parse(readed);

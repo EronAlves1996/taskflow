@@ -1,5 +1,5 @@
 import winston from "winston";
-import { logLevel } from "../config.js";
+import { logLevel } from "../config.ts";
 
 const logger = winston.createLogger({
   level: logLevel,

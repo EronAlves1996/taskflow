@@ -1,13 +1,13 @@
 import Fastify from "fastify";
 import fastifyMultipart from "@fastify/multipart";
-import { errorHandler } from "./http/ErrorHandler.js";
 import "reflect-metadata/lite";
+import { errorHandler } from "./http/error-handler.ts";
+import { ProcessorRegistry } from "./processors/processor-registry.ts";
 import { readdir } from "node:fs/promises";
-import { ProcessorRegistry } from "./processors/ProcessorRegistry.js";
+import { serverPort } from "./config.ts";
+import { declareApiRoutes } from "./routes.ts";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { declareApiRoutes } from "./routes.js";
-import { serverPort } from "./config.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -18,14 +18,26 @@ server.setErrorHandler(errorHandler);
 declareApiRoutes(server);
 
 const PROCESSORS_PATH = "processors";
+const TYPESCRIPT_DECLARATION_FILE_EXTENSION = "d.ts";
+const TEST_FILE_EXTENSION = "test.ts";
+const JS_SOURCEMAP = ".js.map";
+const DISALLOWED_MODULE_FILES = [
+  TYPESCRIPT_DECLARATION_FILE_EXTENSION,
+  TEST_FILE_EXTENSION,
+  JS_SOURCEMAP,
+];
+
 async function registerProcessors() {
   const processorModules = await readdir(resolve(__dirname, PROCESSORS_PATH));
   for (const module of processorModules) {
+    if (DISALLOWED_MODULE_FILES.some(module.includes.bind(module))) {
+      continue;
+    }
     const moduleContent = await import(
       resolve(__dirname, PROCESSORS_PATH, module)
     );
-    for (const func of moduleContent) {
-      ProcessorRegistry.register(func);
+    for (const func in moduleContent) {
+      ProcessorRegistry.register(moduleContent[func]);
     }
   }
 }

@@ -1,5 +1,5 @@
 import { Processor } from "./Processor.js";
-import { ProcessorDefinition } from "./ProcessorRegistry.js";
+import { ProcessorDefinition } from "./processor-registry.ts";
 
 @ProcessorDefinition("unicode-char-count")
 export class UnicodeCharCountProcessor extends Processor<number> {

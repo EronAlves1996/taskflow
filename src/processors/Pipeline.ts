@@ -1,6 +1,6 @@
 import winston from "winston";
-import { getLogger } from "../o11y/logger.js";
-import { Processor } from "./Processor.js";
+import { getLogger } from "../o11y/logger.ts";
+import { Processor } from "./Processor.ts";
 
 type PipelineOptions = {
   enableLogging?: boolean;
