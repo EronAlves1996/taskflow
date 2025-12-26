@@ -1,3 +1,5 @@
+const start = process.hrtime();
+
 import Fastify from "fastify";
 import fastifyMultipart from "@fastify/multipart";
 import "reflect-metadata/lite";
@@ -45,7 +47,21 @@ async function registerProcessors() {
 (async () => {
   try {
     await registerProcessors();
-    await server.listen({ port: serverPort });
+    await server.listen({ port: serverPort }, (err, address) => {
+      if (err) {
+        server.log.error(err);
+        process.exit(1);
+      }
+
+      // Calculate the time difference
+      const end = process.hrtime(start);
+      // Convert to milliseconds: seconds * 1000 + nanoseconds / 1e6
+      const startupTimeInMs = (end[0] * 1000 + end[1] / 1e6).toFixed(3);
+
+      server.log.info(
+        `Server listening on ${address}. Startup time: ${startupTimeInMs}ms`
+      );
+    });
   } catch (err) {
     server.log.error(err);
     process.exit(1);
