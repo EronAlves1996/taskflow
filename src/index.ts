@@ -3,6 +3,7 @@ import config from "./config";
 import fastifyMultipart from "@fastify/multipart";
 import { declareApiRoutes } from "./routes";
 import { errorHandler } from "./http/ErrorHandler";
+import "reflect-metadata/lite";
 
 const server = Fastify({ logger: true });
 server.register(fastifyMultipart);
