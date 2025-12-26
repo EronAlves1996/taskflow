@@ -10,8 +10,9 @@ export function ProcessorDefinition(name: string): ClassDecorator {
   };
 }
 
+type ProcessorConstructor = new (...args: any[]) => Processor<unknown>;
 export class ProcessorRegistry {
-  private static registry: Map<string, Function>;
+  private static registry: Map<string, ProcessorConstructor> = new Map();
 
   static register(processor: unknown) {
     if (typeof processor !== "function") {
@@ -31,12 +32,8 @@ export class ProcessorRegistry {
       return;
     }
 
-    if (!this.registry) {
-      this.registry = new Map();
-    }
-
     logger.info(`registering processor: ${metadata}`);
-    this.registry.set(metadata, processor);
+    this.registry.set(metadata, processor as ProcessorConstructor);
   }
 
   static resolve(name: string) {
