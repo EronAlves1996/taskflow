@@ -1,5 +1,7 @@
 import { Processor } from "./Processor";
+import { ProcessorDefinition } from "./ProcessorRegistry";
 
+@ProcessorDefinition("regex")
 export class RegexProcessor extends Processor<string[]> {
   private rg!: RegExp;
 

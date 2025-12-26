@@ -1,5 +1,7 @@
 import { Processor } from "./Processor";
+import { ProcessorDefinition } from "./ProcessorRegistry";
 
+@ProcessorDefinition("repeat")
 export class RepeatProcessor extends Processor<string> {
   private times: number;
 
