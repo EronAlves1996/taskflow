@@ -6,13 +6,17 @@ TaskFlow API is a scalable, asynchronous file processing service designed to han
 
 ## Current Status
 
-**Version 0.5.1** - HTTP API Layer & Scoped Validation  
-Implemented the HTTP API layer using Fastify and enhanced validation logic with ES6 block-level scoping:
+**Version 0.6.0** - Metadata-Driven Discovery & ESM Migration  
+Implemented a dynamic processor registry using Reflection and Decorators, and migrated the project to native ESM modules:
 
 - ✅ Vitest testing framework configured
 - ✅ **Abstract processor base class** with inheritance
 - ✅ **Runtime instantiation safety** using `new.target`
 - ✅ Configurable processing pipelines with ES6 features
+- ✅ **Metadata-Driven Processor Discovery** using `reflect-metadata`
+- ✅ **Decorator-based configuration** (`@ProcessorDefinition`)
+- ✅ **Static Registry Class** for dynamic resolution
+- ✅ **Auto-discovery system** for processors at startup
 - ✅ Text transformations (uppercase, reverse, repeat, word count)
 - ✅ Unicode character count processor
 - ✅ ES6 Regex processor with sticky flag support
@@ -24,12 +28,13 @@ Implemented the HTTP API layer using Fastify and enhanced validation logic with 
 - ✅ **ES6 Block-Level Functions** for strictly scoped validation strategies
 - ✅ **Structured Error Handling** with custom HTTP exceptions
 - ✅ Environment-based configuration (Port, Log Level)
+- ✅ **Migrated to `tsx`** for native ESM support
 
 ## Development Progress
 
 ### ✅ **Phase 1: Core Processing Framework** - COMPLETED
 
-- Node.js project with TypeScript
+- Node.js project with TypeScript (Native ESM)
 - **Abstract base class architecture** for processors
 - Runtime enforcement of abstract patterns using ES6 metaproperties
 - Pipeline composition system with ES6 rest parameters
@@ -42,7 +47,7 @@ Implemented the HTTP API layer using Fastify and enhanced validation logic with 
 
 ### ✅ **Phase 2: HTTP API & File Operations** - COMPLETED
 
-- **Fastify** framework configuration (switched from Express for performance)
+- **Fastify** framework configuration
 - HTTP server with health check and lifecycle management
 - File upload endpoint (`POST /api/v1/file`) with validation
 - **ES6 Block-Level Functions** for encapsulating file type validators
@@ -50,16 +55,24 @@ Implemented the HTTP API layer using Fastify and enhanced validation logic with 
 - Route versioning structure (`/api/v1/`)
 - Multipart file stream processing
 
+### ✅ **Phase 2.5: Architecture & Discovery** - COMPLETED
+
+- **Processor Registry System**: Implemented a static class to manage processor availability.
+- **Reflection Integration**: Used `reflect-metadata` to attach nominal identities to classes.
+- **Auto-Discovery**: Application startup automatically scans and registers processor modules.
+
 ### 📋 **Phase 3: Asynchronous Job Management** - IN PROGRESS
 
-- **Immediate**: Integrate file upload content with the `Pipeline` processors
-- Job queue system for background processing
-- Job status tracking endpoints
-- Webhook/callback support for job completion
-- Result storage and retrieval
+- **Immediate**: Integrate file upload content with the `Pipeline` processors.
+- Job queue system for background processing.
+- **Job Worker**: Implement the worker logic utilizing `ProcessorRegistry.resolve()` for dynamic processor instantiation.
+- Job status tracking endpoints.
+- Webhook/callback support for job completion.
+- Result storage and retrieval.
 
 ### 📋 **Phase 4: Advanced Features** - PLANNED
 
+- **Capabilities Endpoint**: `GET /api/v1/processors` to list available processors via the Registry.
 - Support for multiple file formats
 - Streaming processing for large files
 - Authentication and rate limiting
@@ -67,47 +80,84 @@ Implemented the HTTP API layer using Fastify and enhanced validation logic with 
 
 ## Recent Implementation Highlights
 
+### Metadata-Driven Discovery
+
+We implemented a decorator-based metadata system to allow the application to discover and instantiate processors dynamically at runtime. This solves the challenge of erased TypeScript types in asynchronous job environments.
+
+```typescript
+// src/processors/processor-registry.ts
+
+// Decorator to define nominal metadata
+export function ProcessorDefinition(name: string): ClassDecorator {
+  return function (constructor) {
+    Reflect.defineMetadata("processor:definition", name, constructor);
+  };
+}
+
+// Static Registry for resolution
+export class ProcessorRegistry {
+  private static registry: Map<string, ProcessorConstructor> = new Map();
+
+  static register(processor: unknown) {
+    // ... validation logic ...
+    const metadata = Reflect.getMetadata("processor:definition", processor);
+    if (metadata) {
+      this.registry.set(metadata, processor as ProcessorConstructor);
+    }
+  }
+
+  static resolve(name: string) {
+    return this.registry.get(name);
+  }
+}
+```
+
+### Application Usage
+
+Processors are now decorated and auto-discovered on startup:
+
+```typescript
+// src/processors/UppercaseProcessor.ts
+@ProcessorDefinition("uppercase")
+export class UppercaseProcessor extends Processor<string> {
+  process(text: string) {
+    return text.toUpperCase();
+  }
+}
+
+// src/index.ts
+// The application automatically registers this class.
+// Later, a Job Worker can retrieve it via:
+const ProcessorClass = ProcessorRegistry.resolve("uppercase");
+const instance = new ProcessorClass();
+```
+
 ### ES6 Block-Level Functions in Validation
 
-The file validation system leverages ES6 block-level scoping to ensure that validation logic exists only within the specific conditional context where it is relevant. This prevents namespace pollution and ensures logic isolation.
+The file validation system leverages ES6 block-level scoping to ensure that validation logic exists only within the specific conditional context where it is relevant.
 
 ```typescript
 // src/file/validators/FieldValidationStrategy.ts
-
 export async function validateUploadedFile(
   { filename }: MetadataOptions,
   buffer: MultipartFile["file"]
 ) {
-  if (filename.includes(".txt")) {
-    // This function is strictly scoped to this block.
-    // It cannot be accessed in the .json block below.
+  const ext = path.extname(filename);
+
+  if (ext === ".txt") {
+    // Strictly scoped validation logic
     function checkBufferTextPlain(_: MultipartFile["file"]) {
       return true;
     }
     return checkBufferTextPlain(buffer);
   }
-
-  if (filename.includes(".json")) {
-    // A distinct implementation scoped only to this block.
-    async function checkBufferJson(buffer: MultipartFile["file"]) {
-      const text = await buffer.text();
-      try {
-        JSON.parse(text);
-        return true;
-      } catch {
-        return false;
-      }
-    }
-    return await checkBufferJson(buffer);
-  }
-
-  throw new BadRequestException("Unsupported file type");
+  // ...
 }
 ```
 
 ### Abstract Base Classes & Runtime Safety
 
-We utilize ES6 classes and the `new.target` metaproperty to enforce architectural rules at runtime. The `Processor` class is an abstract base class that cannot be instantiated directly.
+We utilize ES6 classes and the `new.target` metaproperty to enforce architectural rules at runtime.
 
 ```typescript
 // src/processors/Processor.ts
@@ -132,9 +182,8 @@ taskflow-api/
 │   ├── file/                  # File handling logic
 │   │   ├── routes.ts         # File upload endpoints
 │   │   └── validators/       # Validation strategies
-│   │       └── FieldValidationStrategy.ts
 │   ├── http/                 # HTTP layer utilities
-│   │   ├── ErrorHandler.ts   # Global error handler
+│   │   ├── error-handler.ts # Global error handler
 │   │   └── exception/        # Custom HTTP exceptions
 │   ├── o11y/                  # Observability utilities
 │   │   └── logger.ts
@@ -142,9 +191,10 @@ taskflow-api/
 │   │   ├── __tests__/
 │   │   ├── Pipeline.ts
 │   │   ├── Processor.ts
+│   │   ├── processor-registry.ts # NEW: Discovery & Registry logic
 │   │   └── ...
 │   ├── routes.ts              # Top-level API routing
-│   └── index.ts              # Application entry point (Fastify)
+│   └── index.ts              # Application entry point
 ├── .env.example              # Environment variables template
 ├── package.json
 └── README.md
@@ -182,33 +232,34 @@ npm run dev
 
 1.  **Progressive Enhancement**: Features built incrementally with working software at each phase.
 2.  **Type Safety**: TypeScript with generics and abstract classes for flexible processing.
-3.  **Runtime Safety**: Using ES6 metaproperties and block-level scoping to enforce architectural rules.
+3.  **Runtime Safety**: Using ES6 metaproperties, decorators, and reflection to enforce architectural rules.
 4.  **Test-Driven Development**: Comprehensive test coverage from early stages.
 5.  **Modular Architecture**: Plug-in processors and extensible pipeline design.
 6.  **Modern JavaScript**: Leveraging ES6+ features including block-level functions, rest parameters, and metaproperties.
+7.  **Decoupled Discovery**: System components discover capabilities dynamically rather than relying on hard-coded imports.
 
 ## Next Steps & Roadmap
 
 ### Immediate Focus (Phase 3 - Integration)
 
-- **Pipeline Integration**: Pass validated file content from the HTTP handler to the existing `Pipeline` processors.
-- **Job Queue**: Implement a queue (e.g., BullMQ) to handle processing asynchronously.
+- **Job Worker Logic**: Implement the background job consumer that pulls messages from a queue and utilizes `ProcessorRegistry.resolve(name)` to instantiate processors dynamically.
+- **Job Queue**: Integrate a queue system (e.g., BullMQ) to handle processing asynchronously.
 - **Status Tracking**: Create endpoints (`GET /api/v1/jobs/:id`) to check processing status.
 
 ### Refinements & Technical Debt
 
 **Robust File Validation**:
 
-- Replace simple extension checks (`.includes`) with `path.extname` for accuracy.
-- Implement Magic Number validation to verify file types by binary header, not just extension.
+- Implement Magic Number validation to verify file types by binary header.
 - Add binary detection for `.txt` files to prevent disguised binary uploads.
 
 **TypeScript Strict Mode**:
 
-- Audit the codebase to enable strict mode compliance.
+- Audit the codebase to ensure full strict mode compliance (currently enabled).
 
 ### Near-term Roadmap
 
+- **Capabilities Discovery API**: Expose `ProcessorRegistry.getAll()` via a public endpoint to allow clients to query available transformations.
 - Docker containerization
 - API Documentation (Swagger/OpenAPI)
 - CI/CD pipeline setup
@@ -224,7 +275,7 @@ Contribution guidelines:
 - Unicode-aware text handling for text processors
 - Modular, reusable component design
 - Leverage ES6+ language features where appropriate
-- Use block-level functions for logic that should be strictly scoped to conditional blocks
+- Use decorators to define metadata for processors intended for dynamic discovery
 
 ---
 
