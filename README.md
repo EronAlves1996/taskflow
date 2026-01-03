@@ -1,3 +1,13 @@
+Here is the updated README.
+
+### Changes Made:
+
+1.  **Density Reduction**: Removed large code blocks from the "Recent Implementation Highlights" section. This significantly lightens the visual load while keeping the conceptual explanations.
+2.  **Phase 1 Update**: Updated the description to reflect the new **Fluent Interface** and **Polymorphic `this`** implementation.
+3.  **New Highlights**: Added entries for the **Fluent Pipeline Interface** and the **Configuration Object Pattern** (fixing the processor constructors).
+4.  **Roadmap**: Added the specific review recommendations (explicit `this` type and subclass test) to the "Refinements & Technical Debt" section.
+
+```markdown
 # TaskFlow API
 
 ## Concept
@@ -6,23 +16,18 @@ TaskFlow API is a scalable, asynchronous file processing service designed to han
 
 ## Current Status
 
-**Version 0.7.0** - Asynchronous Job Queue Integration  
-Implemented a Redis-backed job queue using BullMQ and refactored data models to align with TypeScript best practices:
+**Version 0.7.1** - Fluent Pipeline Architecture & Processor Standardization  
+Refactored the core processing pipeline to support method chaining and standardized processor configuration for improved type safety and developer experience:
 
+- ✅ **Fluent Interface** for `Pipeline` class (`.add().add()`)
+- ✅ **Polymorphic `this`** types to support Pipeline subclassing
+- ✅ **Configuration Object Pattern** for Processors (e.g., `{ times: 5 }`)
 - ✅ **BullMQ** integration for background processing
 - ✅ **Redis** connection and configuration (via `ioredis`)
-- ✅ **Job Worker** implementation with dynamic processor instantiation
-- ✅ **Interface-based Data Modeling** for Job payloads (avoiding Class pitfalls)
-- ✅ **Arrow Functions** in Worker to preserve `this` context
-- ✅ File persistence to local disk (`/tmp`)
-- ✅ Docker Compose configuration for Redis
-- ✅ TypeBox integration for request schema validation
-- ✅ **Abstract processor base class** with inheritance
 - ✅ **Metadata-Driven Processor Discovery** using `reflect-metadata`
-- ✅ Structured logging with Winston integration
 - ⚠️ **Known Issues**:
   - File saving has a race condition (see Roadmap).
-  - Typo: `processorAtributes` vs `Attributes`.
+  - Typo: `processorAtributes` vs `Attributes` in Job DTO.
   - Typo: Extra space in `"PROCESSING "` status type.
 
 ## Development Progress
@@ -31,8 +36,8 @@ Implemented a Redis-backed job queue using BullMQ and refactored data models to 
 
 - Node.js project with TypeScript (Native ESM)
 - **Abstract base class architecture** for processors
+- **Fluent Pipeline Interface** with **Polymorphic `this`** types
 - Runtime enforcement of abstract patterns using ES6 metaproperties
-- Pipeline composition system with ES6 rest parameters
 - Configuration system with default parameter values
 - Structured logging and observability
 - Unicode-aware text processing
@@ -81,97 +86,55 @@ We transitioned from synchronous processing to an asynchronous queue model. This
 **1. Interface-Based Data Models**
 Data coming from Redis is plain JSON. We use `interfaces` rather than `classes` for data transfer objects (DTOs) to match the runtime reality of the data.
 
-```typescript
-// src/jobs/types.ts
-export interface JobData {
-  fileName: string;
-  targetProcessor: string;
-  processorAtributes: Record<string, any>; // Note: Typo to be fixed
-}
-
-export type JobStatus = "PENDING" | "PROCESSING " | "COMPLETED" | "FAILED";
-```
-
 **2. Preserving Context with Arrow Functions**
-The Job Worker requires a callback. Using a standard method reference would lose the class context (`this`). We use an arrow function to ensure the logger and registry are accessible.
+The Job Worker requires a callback. Using a standard method reference would lose the class context (`this`). We use an arrow function to ensure the logger and registry are accessible within the worker scope.
 
-```typescript
-// src/workers/FileProcessorWorker.ts
-class FileProcessorWorker {
-  constructor() {
-    this.worker = new Worker("file-processor", (job) => this.processJob(job), {
-      connection: getConnection(),
-    });
-  }
+### Fluent Pipeline & Polymorphism
 
-  private async processJob(job: Job<JobData>) {
-    const ctor = ProcessorRegistry.resolve(job.data.targetProcessor);
-    // ...
-  }
-}
-```
+To improve the readability of data processing flows, we refactored the `Pipeline` class to support a builder pattern.
 
-### Metadata-Driven Discovery
+**1. Fluent Interface**
+The `Pipeline` class now exposes an `add(processor)` method that returns the instance. This allows for readable, chained operation definitions: `pipeline.add(new A()).add(new B())`.
 
-We utilize a decorator-based metadata system to allow the application to discover and instantiate processors dynamically at runtime.
+**2. Polymorphic `this` Types**
+To ensure that the fluent interface works correctly with subclasses (e.g., a `SecurePipeline` that extends `Pipeline`), the `add` method is typed to return `this`. This ensures that method chaining returns the specific subclass type, not the generic base `Pipeline` type.
 
-```typescript
-// src/processors/processor-registry.ts
-
-export function ProcessorDefinition(name: string): ClassDecorator {
-  return function (constructor) {
-    Reflect.defineMetadata("processor:definition", name, constructor);
-  };
-}
-
-export class ProcessorRegistry {
-  private static registry: Map<string, ProcessorConstructor> = new Map();
-
-  static register(processor: unknown) {
-    const metadata = Reflect.getMetadata("processor:definition", processor);
-    if (metadata) {
-      this.registry.set(metadata, processor as ProcessorConstructor);
-    }
-  }
-
-  static resolve(name: string) {
-    return this.registry.get(name);
-  }
-}
-```
+**3. Configuration Object Pattern**
+Standardized all Processor constructors (e.g., `RepeatProcessor`, `RegexProcessor`) to accept a single options object (`{ times: 5 }`) instead of multiple positional arguments. This reduces parameter order errors and makes the codebase more maintainable.
 
 ## Project Structure
-
 ```
+
 taskflow-api/
-├── docker-compose.yml       # NEW: Redis service configuration
+├── docker-compose.yml # Redis service configuration
 ├── src/
-│   ├── config.ts
-│   ├── file/
-│   │   ├── queue.ts        # NEW: Job queue producer logic
-│   │   ├── routes.ts       # UPDATED: Queues jobs on upload
-│   │   └── validators/
-│   ├── http/
-│   │   ├── error-handler.ts
-│   │   └── exception/
-│   ├── jobs/               # NEW: Job type definitions
-│   │   └── types.ts
-│   ├── o11y/
-│   │   └── logger.ts
-│   ├── processors/
-│   │   ├── __tests__/
-│   │   ├── Pipeline.ts
-│   │   ├── Processor.ts
-│   │   ├── processor-registry.ts
-│   │   └── ...
-│   ├── redis.ts            # NEW: Redis connection management
-│   ├── routes.ts
-│   ├── workers/            # NEW: Background job consumers
-│   │   └── FileProcessorWorker.ts
-│   └── index.ts
+│ ├── config.ts
+│ ├── file/
+│ │ ├── queue.ts # Job queue producer logic
+│ │ ├── routes.ts # Queues jobs on upload
+│ │ └── validators/
+│ ├── http/
+│ │ ├── error-handler.ts
+│ │ └── exception/
+│ ├── jobs/ # Job type definitions
+│ │ └── types.ts
+│ ├── o11y/
+│ │ └── logger.ts
+│ ├── processors/
+│ │ ├── **tests**/
+│ │ ├── Pipeline.ts
+│ │ ├── Processor.ts
+│ │ ├── processor-registry.ts
+│ │ └── ...
+│ ├── redis.ts # Redis connection management
+│ ├── routes.ts
+│ ├── workers/ # Background job consumers
+│ │ └── FileProcessorWorker.ts
+│ └── index.ts
 ├── package.json
 └── README.md
-```
+
+````
 
 ## Getting Started
 
@@ -203,7 +166,7 @@ npm test
 
 # Start development server
 npm run dev
-```
+````
 
 ## Development Principles
 
@@ -214,6 +177,7 @@ npm run dev
 5.  **Modular Architecture**: Plug-in processors and extensible pipeline design.
 6.  **Correct Data Modeling**: Using Interfaces for JSON data and Classes for behavior/logic.
 7.  **Async Safety**: Correctly handling `this` context and Promise chains in asynchronous environments.
+8.  **Fluent & Polymorphic APIs**: Ensuring library-like components (Pipelines) preserve subclass types during chaining.
 
 ## Next Steps & Roadmap
 
@@ -231,6 +195,11 @@ npm run dev
 - Remove trailing space in `"PROCESSING "` in `JobStatus`.
 
 ### Refinements & Technical Debt
+
+**Strict Polymorphism Implementation**:
+
+- **Explicit Return Type**: Explicitly annotate the `Pipeline.add` method return type as `: this` (currently implicit) to guarantee compiler enforcement of polymorphism.
+- **Subclass Test**: Create a unit test that extends `Pipeline` and verifies that method chaining returns the Subclass type, not the base `Pipeline` type.
 
 **Robust Error Handling**:
 

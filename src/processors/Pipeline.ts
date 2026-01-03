@@ -9,26 +9,19 @@ type PipelineOptions = {
 };
 
 export class Pipeline<T> {
-  private pipeline: [...Processor[], Processor<T>];
+  private pipeline: Array<Processor<string | T>>;
   private enableLogging: boolean;
   private stopOnError: boolean;
   private onError: (e: unknown) => void;
   private logger: winston.Logger;
   private lastProcessedValueOnError: string | undefined;
 
-  constructor(
-    {
-      enableLogging = false,
-      stopOnError = false,
-      onError = (_) => {},
-    }: PipelineOptions,
-    ...pipeline: [...Processor[], Processor<T>]
-  ) {
-    if (pipeline.length === 0) {
-      throw new Error("it's needed at least one operation in pipeline");
-    }
-
-    this.pipeline = pipeline;
+  constructor({
+    enableLogging = false,
+    stopOnError = false,
+    onError = (_) => {},
+  }: PipelineOptions) {
+    this.pipeline = [];
     this.enableLogging = enableLogging;
     this.stopOnError = stopOnError;
     this.onError = onError;
@@ -99,5 +92,10 @@ export class Pipeline<T> {
       this.onError(e);
       return this.lastProcessedValueOnError;
     }
+  }
+
+  add(processor: Processor<string | T>): this {
+    this.pipeline.push(processor);
+    return this;
   }
 }
