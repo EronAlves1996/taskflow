@@ -1,6 +1,6 @@
 {
   "name": "taskflow",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "",
   "main": "index.js",
   "type": "module",
@@ -19,9 +19,13 @@
   },
   "dependencies": {
     "@fastify/multipart": "^9.3.0",
+    "@fastify/type-provider-typebox": "^6.1.0",
+    "bullmq": "^5.66.3",
     "dotenv": "^17.2.3",
     "fastify": "^5.6.2",
+    "ioredis": "^5.8.2",
     "reflect-metadata": "^0.2.2",
+    "typebox": "^1.0.69",
     "winston": "^3.19.0"
   }
 }

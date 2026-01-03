@@ -2,33 +2,28 @@
 
 ## Concept
 
-TaskFlow API is a scalable, asynchronous file processing service designed to handle text-based file operations through a modular pipeline architecture. The system accepts file uploads, processes them through configurable transformation chains, and provides status tracking for asynchronous operations. Built on Node.js's event-driven architecture, it efficiently manages I/O-bound operations without blocking the main thread.
+TaskFlow API is a scalable, asynchronous file processing service designed to handle text-based file operations through a modular pipeline architecture. The system accepts file uploads, offloads processing to background workers via a job queue, and provides status tracking for asynchronous operations. Built on Node.js's event-driven architecture, it efficiently manages I/O-bound operations without blocking the main thread.
 
 ## Current Status
 
-**Version 0.6.0** - Metadata-Driven Discovery & ESM Migration  
-Implemented a dynamic processor registry using Reflection and Decorators, and migrated the project to native ESM modules:
+**Version 0.7.0** - Asynchronous Job Queue Integration  
+Implemented a Redis-backed job queue using BullMQ and refactored data models to align with TypeScript best practices:
 
-- ✅ Vitest testing framework configured
+- ✅ **BullMQ** integration for background processing
+- ✅ **Redis** connection and configuration (via `ioredis`)
+- ✅ **Job Worker** implementation with dynamic processor instantiation
+- ✅ **Interface-based Data Modeling** for Job payloads (avoiding Class pitfalls)
+- ✅ **Arrow Functions** in Worker to preserve `this` context
+- ✅ File persistence to local disk (`/tmp`)
+- ✅ Docker Compose configuration for Redis
+- ✅ TypeBox integration for request schema validation
 - ✅ **Abstract processor base class** with inheritance
-- ✅ **Runtime instantiation safety** using `new.target`
-- ✅ Configurable processing pipelines with ES6 features
 - ✅ **Metadata-Driven Processor Discovery** using `reflect-metadata`
-- ✅ **Decorator-based configuration** (`@ProcessorDefinition`)
-- ✅ **Static Registry Class** for dynamic resolution
-- ✅ **Auto-discovery system** for processors at startup
-- ✅ Text transformations (uppercase, reverse, repeat, word count)
-- ✅ Unicode character count processor
-- ✅ ES6 Regex processor with sticky flag support
-- ✅ Pipeline configuration with ES6 default parameters
-- ✅ Rest parameters for flexible processor composition
 - ✅ Structured logging with Winston integration
-- ✅ **Fastify** HTTP server framework configuration
-- ✅ **File upload endpoint** with multipart support (`/api/v1/file`)
-- ✅ **ES6 Block-Level Functions** for strictly scoped validation strategies
-- ✅ **Structured Error Handling** with custom HTTP exceptions
-- ✅ Environment-based configuration (Port, Log Level)
-- ✅ **Migrated to `tsx`** for native ESM support
+- ⚠️ **Known Issues**:
+  - File saving has a race condition (see Roadmap).
+  - Typo: `processorAtributes` vs `Attributes`.
+  - Typo: Extra space in `"PROCESSING "` status type.
 
 ## Development Progress
 
@@ -40,7 +35,6 @@ Implemented a dynamic processor registry using Reflection and Decorators, and mi
 - Pipeline composition system with ES6 rest parameters
 - Configuration system with default parameter values
 - Structured logging and observability
-- Error handling with configurable callbacks
 - Unicode-aware text processing
 - ES6 regular expression processor with sticky flag
 - Comprehensive test coverage
@@ -50,7 +44,6 @@ Implemented a dynamic processor registry using Reflection and Decorators, and mi
 - **Fastify** framework configuration
 - HTTP server with health check and lifecycle management
 - File upload endpoint (`POST /api/v1/file`) with validation
-- **ES6 Block-Level Functions** for encapsulating file type validators
 - Custom exception hierarchy (`BaseHttpException`, `BadRequestException`)
 - Route versioning structure (`/api/v1/`)
 - Multipart file stream processing
@@ -61,18 +54,19 @@ Implemented a dynamic processor registry using Reflection and Decorators, and mi
 - **Reflection Integration**: Used `reflect-metadata` to attach nominal identities to classes.
 - **Auto-Discovery**: Application startup automatically scans and registers processor modules.
 
-### 📋 **Phase 3: Asynchronous Job Management** - IN PROGRESS
+### 📋 **Phase 3: Asynchronous Job Management** - PARTIALLY IMPLEMENTED
 
-- **Immediate**: Integrate file upload content with the `Pipeline` processors.
-- Job queue system for background processing.
-- **Job Worker**: Implement the worker logic utilizing `ProcessorRegistry.resolve()` for dynamic processor instantiation.
-- Job status tracking endpoints.
-- Webhook/callback support for job completion.
-- Result storage and retrieval.
+- **Job Queue System**: BullMQ configured with Redis.
+- **Worker Logic**: Implemented `FileProcessorWorker` that consumes jobs.
+- **Producer Logic**: File upload now queues jobs instead of processing synchronously.
+- **Data Modeling**: Defined `JobData` interface for type-safe payload handling.
+- **Pending**: Robust Error Handling wrapper (currently logs but could be stricter).
+- **Pending**: Job Status tracking API (Map/DB implementation needed).
 
 ### 📋 **Phase 4: Advanced Features** - PLANNED
 
 - **Capabilities Endpoint**: `GET /api/v1/processors` to list available processors via the Registry.
+- **Job Status Retrieval**: `GET /api/v1/jobs/:id`.
 - Support for multiple file formats
 - Streaming processing for large files
 - Authentication and rate limiting
@@ -80,26 +74,60 @@ Implemented a dynamic processor registry using Reflection and Decorators, and mi
 
 ## Recent Implementation Highlights
 
+### Asynchronous Queue Architecture
+
+We transitioned from synchronous processing to an asynchronous queue model. This required careful TypeScript implementation to avoid runtime pitfalls, particularly regarding data deserialization and context binding.
+
+**1. Interface-Based Data Models**
+Data coming from Redis is plain JSON. We use `interfaces` rather than `classes` for data transfer objects (DTOs) to match the runtime reality of the data.
+
+```typescript
+// src/jobs/types.ts
+export interface JobData {
+  fileName: string;
+  targetProcessor: string;
+  processorAtributes: Record<string, any>; // Note: Typo to be fixed
+}
+
+export type JobStatus = "PENDING" | "PROCESSING " | "COMPLETED" | "FAILED";
+```
+
+**2. Preserving Context with Arrow Functions**
+The Job Worker requires a callback. Using a standard method reference would lose the class context (`this`). We use an arrow function to ensure the logger and registry are accessible.
+
+```typescript
+// src/workers/FileProcessorWorker.ts
+class FileProcessorWorker {
+  constructor() {
+    this.worker = new Worker("file-processor", (job) => this.processJob(job), {
+      connection: getConnection(),
+    });
+  }
+
+  private async processJob(job: Job<JobData>) {
+    const ctor = ProcessorRegistry.resolve(job.data.targetProcessor);
+    // ...
+  }
+}
+```
+
 ### Metadata-Driven Discovery
 
-We implemented a decorator-based metadata system to allow the application to discover and instantiate processors dynamically at runtime. This solves the challenge of erased TypeScript types in asynchronous job environments.
+We utilize a decorator-based metadata system to allow the application to discover and instantiate processors dynamically at runtime.
 
 ```typescript
 // src/processors/processor-registry.ts
 
-// Decorator to define nominal metadata
 export function ProcessorDefinition(name: string): ClassDecorator {
   return function (constructor) {
     Reflect.defineMetadata("processor:definition", name, constructor);
   };
 }
 
-// Static Registry for resolution
 export class ProcessorRegistry {
   private static registry: Map<string, ProcessorConstructor> = new Map();
 
   static register(processor: unknown) {
-    // ... validation logic ...
     const metadata = Reflect.getMetadata("processor:definition", processor);
     if (metadata) {
       this.registry.set(metadata, processor as ProcessorConstructor);
@@ -112,90 +140,35 @@ export class ProcessorRegistry {
 }
 ```
 
-### Application Usage
-
-Processors are now decorated and auto-discovered on startup:
-
-```typescript
-// src/processors/UppercaseProcessor.ts
-@ProcessorDefinition("uppercase")
-export class UppercaseProcessor extends Processor<string> {
-  process(text: string) {
-    return text.toUpperCase();
-  }
-}
-
-// src/index.ts
-// The application automatically registers this class.
-// Later, a Job Worker can retrieve it via:
-const ProcessorClass = ProcessorRegistry.resolve("uppercase");
-const instance = new ProcessorClass();
-```
-
-### ES6 Block-Level Functions in Validation
-
-The file validation system leverages ES6 block-level scoping to ensure that validation logic exists only within the specific conditional context where it is relevant.
-
-```typescript
-// src/file/validators/FieldValidationStrategy.ts
-export async function validateUploadedFile(
-  { filename }: MetadataOptions,
-  buffer: MultipartFile["file"]
-) {
-  const ext = path.extname(filename);
-
-  if (ext === ".txt") {
-    // Strictly scoped validation logic
-    function checkBufferTextPlain(_: MultipartFile["file"]) {
-      return true;
-    }
-    return checkBufferTextPlain(buffer);
-  }
-  // ...
-}
-```
-
-### Abstract Base Classes & Runtime Safety
-
-We utilize ES6 classes and the `new.target` metaproperty to enforce architectural rules at runtime.
-
-```typescript
-// src/processors/Processor.ts
-export abstract class Processor<T = string> {
-  constructor() {
-    if (new.target === Processor) {
-      throw new Error(
-        "Invalid instantiation: cannot instantiate abstract class Processor directly"
-      );
-    }
-  }
-  abstract process(text: string): T;
-}
-```
-
 ## Project Structure
 
 ```
 taskflow-api/
+├── docker-compose.yml       # NEW: Redis service configuration
 ├── src/
-│   ├── config.ts              # Environment configuration
-│   ├── file/                  # File handling logic
-│   │   ├── routes.ts         # File upload endpoints
-│   │   └── validators/       # Validation strategies
-│   ├── http/                 # HTTP layer utilities
-│   │   ├── error-handler.ts # Global error handler
-│   │   └── exception/        # Custom HTTP exceptions
-│   ├── o11y/                  # Observability utilities
+│   ├── config.ts
+│   ├── file/
+│   │   ├── queue.ts        # NEW: Job queue producer logic
+│   │   ├── routes.ts       # UPDATED: Queues jobs on upload
+│   │   └── validators/
+│   ├── http/
+│   │   ├── error-handler.ts
+│   │   └── exception/
+│   ├── jobs/               # NEW: Job type definitions
+│   │   └── types.ts
+│   ├── o11y/
 │   │   └── logger.ts
-│   ├── processors/            # Processing modules
+│   ├── processors/
 │   │   ├── __tests__/
 │   │   ├── Pipeline.ts
 │   │   ├── Processor.ts
-│   │   ├── processor-registry.ts # NEW: Discovery & Registry logic
+│   │   ├── processor-registry.ts
 │   │   └── ...
-│   ├── routes.ts              # Top-level API routing
-│   └── index.ts              # Application entry point
-├── .env.example              # Environment variables template
+│   ├── redis.ts            # NEW: Redis connection management
+│   ├── routes.ts
+│   ├── workers/            # NEW: Background job consumers
+│   │   └── FileProcessorWorker.ts
+│   └── index.ts
 ├── package.json
 └── README.md
 ```
@@ -205,6 +178,7 @@ taskflow-api/
 ### Prerequisites
 
 - Node.js 20 or higher
+- Docker and Docker Compose (for Redis)
 - npm or yarn package manager
 - TypeScript 5.0+
 
@@ -217,6 +191,9 @@ cd taskflow-api
 
 # Install dependencies
 npm install
+
+# Start Redis (required for the queue)
+docker-compose up -d
 
 # Configure environment
 cp .env.example .env
@@ -235,32 +212,40 @@ npm run dev
 3.  **Runtime Safety**: Using ES6 metaproperties, decorators, and reflection to enforce architectural rules.
 4.  **Test-Driven Development**: Comprehensive test coverage from early stages.
 5.  **Modular Architecture**: Plug-in processors and extensible pipeline design.
-6.  **Modern JavaScript**: Leveraging ES6+ features including block-level functions, rest parameters, and metaproperties.
-7.  **Decoupled Discovery**: System components discover capabilities dynamically rather than relying on hard-coded imports.
+6.  **Correct Data Modeling**: Using Interfaces for JSON data and Classes for behavior/logic.
+7.  **Async Safety**: Correctly handling `this` context and Promise chains in asynchronous environments.
 
 ## Next Steps & Roadmap
 
-### Immediate Focus (Phase 3 - Integration)
+### Immediate Fixes (Technical Debt)
 
-- **Job Worker Logic**: Implement the background job consumer that pulls messages from a queue and utilizes `ProcessorRegistry.resolve(name)` to instantiate processors dynamically.
-- **Job Queue**: Integrate a queue system (e.g., BullMQ) to handle processing asynchronously.
-- **Status Tracking**: Create endpoints (`GET /api/v1/jobs/:id`) to check processing status.
+**1. Resolve Race Condition in File Saving**:
+
+- **Problem**: In `src/file/routes.ts`, `saveFileToDisk` calls `pipeline` but does not return or await the Promise.
+- **Impact**: The job is added to the queue before the file is fully written to disk, causing the Worker to fail.
+- **Action**: Add `return` before `pipeline(...)` in `saveFileToDisk`.
+
+**2. Typo Corrections**:
+
+- Rename `processorAtributes` to `processorAttributes` in `JobData`.
+- Remove trailing space in `"PROCESSING "` in `JobStatus`.
 
 ### Refinements & Technical Debt
 
-**Robust File Validation**:
+**Robust Error Handling**:
 
-- Implement Magic Number validation to verify file types by binary header.
-- Add binary detection for `.txt` files to prevent disguised binary uploads.
+- Wrap the Worker's `processJob` logic in a `try/catch` block to ensure failed jobs are logged clearly and marked as failed in BullMQ.
+- Verify that `ProcessorRegistry.resolve()` returns a valid constructor before instantiation.
 
-**TypeScript Strict Mode**:
+### Phase 3 Completion (Immediate Focus)
 
-- Audit the codebase to ensure full strict mode compliance (currently enabled).
+- **Job Status Tracking**: Implement a simple in-memory `Map` or Redis store to track job statuses (`PENDING` -> `COMPLETED`).
+- **Status Endpoint**: Create `GET /api/v1/jobs/:id` to query the status of a processing job.
 
 ### Near-term Roadmap
 
 - **Capabilities Discovery API**: Expose `ProcessorRegistry.getAll()` via a public endpoint to allow clients to query available transformations.
-- Docker containerization
+- Docker containerization (Configuration added, main app containerization pending).
 - API Documentation (Swagger/OpenAPI)
 - CI/CD pipeline setup
 - Performance benchmarking of the Fastify server

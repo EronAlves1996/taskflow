@@ -5,7 +5,7 @@ import { ProcessorDefinition } from "./processor-registry.ts";
 export class RegexProcessor extends Processor<string[]> {
   private rg!: RegExp;
 
-  constructor(regex: string | RegExp, flags?: string) {
+  constructor({ regex, flags }: { regex: string | RegExp; flags?: string }) {
     super();
     this.rg = new RegExp(regex, flags);
   }

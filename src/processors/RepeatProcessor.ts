@@ -5,11 +5,12 @@ import { ProcessorDefinition } from "./processor-registry.ts";
 export class RepeatProcessor extends Processor<string> {
   private times: number;
 
-  constructor(times: number) {
+  constructor({ times }: { times: number }) {
     super();
-    if (times <= 0) {
+    if (!times || times <= 0) {
       throw new Error(`Repeat count must be positive (received: ${times})`);
     }
+    console.log(times);
     this.times = times;
   }
 

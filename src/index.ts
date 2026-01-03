@@ -3,20 +3,26 @@ const start = process.hrtime();
 import Fastify from "fastify";
 import fastifyMultipart from "@fastify/multipart";
 import "reflect-metadata/lite";
-import { errorHandler } from "./http/error-handler.ts";
+import { createErrorHandler } from "./http/error-handler.ts";
 import { ProcessorRegistry } from "./processors/processor-registry.ts";
 import { readdir } from "node:fs/promises";
 import { serverPort } from "./config.ts";
 import { declareApiRoutes } from "./routes.ts";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { connectRedis } from "./redis.ts";
+import { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
+import "./workers/FileProcessorWorker.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-const server = Fastify({ logger: true });
+const server = Fastify({
+  logger: true,
+}).withTypeProvider<TypeBoxTypeProvider>();
+
 server.register(fastifyMultipart);
-server.setErrorHandler(errorHandler);
+server.setErrorHandler(createErrorHandler(server.errorHandler));
 declareApiRoutes(server);
 
 const PROCESSORS_PATH = "processors";
@@ -47,7 +53,9 @@ async function registerProcessors() {
 (async () => {
   try {
     await registerProcessors();
-    await server.listen({ port: serverPort }, (err, address) => {
+    await connectRedis();
+
+    server.listen({ port: serverPort }, (err, address) => {
       if (err) {
         server.log.error(err);
         process.exit(1);

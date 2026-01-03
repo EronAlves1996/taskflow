@@ -1,15 +1,32 @@
 import fastify from "fastify";
 import { BaseHttpException } from "./exception/BaseHttpException.ts";
+import { getLogger } from "../o11y/logger.ts";
 
-export async function errorHandler(
-  error: Error,
-  _: fastify.FastifyRequest,
-  res: fastify.FastifyReply
+const logger = getLogger("error-handler");
+
+export function createErrorHandler(
+  defaultHandler: (
+    error: Error,
+    req: fastify.FastifyRequest,
+    res: fastify.FastifyReply
+  ) => void
 ) {
-  if (error instanceof BaseHttpException) {
-    res.status(error.code).send(error.bodyMessage);
-    return;
-  }
+  return async (
+    error: Error,
+    req: fastify.FastifyRequest,
+    res: fastify.FastifyReply
+  ) => {
+    if (error instanceof BaseHttpException) {
+      res.status(error.code).send(error.bodyMessage);
+      return;
+    }
 
-  res.statusCode = 500;
+    if ("statusCode" in error) {
+      return defaultHandler(error, req, res);
+    }
+
+    logger.error("An error occurred: ", error);
+
+    res.statusCode = 500;
+  };
 }
