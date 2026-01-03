@@ -77,8 +77,9 @@ async function uploadFile(
   await saveFileToDisk(file);
   const jobId = await addToQueue({
     fileName: file.filename,
-    processorAtributes: attributes,
+    processorAttributes: attributes,
     targetProcessor,
+    status: "PENDING",
   });
 
   res.statusCode = HTTP_STATUS_ACCEPTED;
